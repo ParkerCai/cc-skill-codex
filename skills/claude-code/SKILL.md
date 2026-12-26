@@ -23,8 +23,10 @@ bun "$HOME/.codex/skills/claude-code/scripts/claude.mjs" [options] --prompt-file
   temp file first. Only a single short line with no quotes may be passed as the
   last argument instead.
 - No `--write` (default): read-only. Claude can read, search, and run read-only
-  shell commands such as `git diff`. It cannot edit files. Use this for
-  reviews, questions, diagnosis, and plans.
+  shell commands such as `git diff`. Its edit tools and MCP servers are
+  removed. This is a best effort and not a hard sandbox: shell commands that
+  the user's Claude settings already allow can still run. Use this for reviews,
+  questions, diagnosis, and plans.
 - `--write`: Claude may edit files and run commands. Use it only when the user
   asked for Claude to change something.
 - `--session <id>`: continue an earlier run with its context, for follow-ups
@@ -42,13 +44,18 @@ it blocks something the task needs, tell the user. Add
 ## Sandbox and timeout
 
 - Claude Code needs network access and writes session files under `~/.claude`.
-  It cannot work inside the sandbox. Ask for escalated permissions
-  (`sandbox_permissions: "require_escalated"`) on the first try.
+  If your sandbox blocks either one, ask for escalated permissions
+  (`sandbox_permissions: "require_escalated"`) on the first try. If you cannot
+  ask for approval, run the command as it is. If it then fails on network or
+  file access, tell the user it must run outside the sandbox.
 - A run takes from a few seconds to many minutes. Use the longest timeout your
   shell tool allows. Aim for 30 minutes.
-- If the command is cut off, the work so far is saved. Run again with
-  `--session <id>` (the id is on the first output line) and the prompt
-  `Continue, then give your final answer.`
+- If the shell tool returns while the command is still running, keep waiting on
+  that same command. Do not start a second run, because it would repeat the
+  work.
+- Only after the command has ended without a final answer (killed or timed
+  out), continue it: run again with `--session <id>` (the id is on the first
+  output line) and the prompt `Continue, then give your final answer.`
 
 ## Writing the prompt
 

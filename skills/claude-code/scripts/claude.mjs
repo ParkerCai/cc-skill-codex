@@ -40,9 +40,9 @@ for (let i = 0; i < argv.length; i++) {
     process.exit(0);
   } else if (arg === "--write") {
     opts.write = true;
-  } else if (arg in VALUE_FLAGS) {
+  } else if (Object.hasOwn(VALUE_FLAGS, arg)) {
     const value = argv[++i];
-    if (value === undefined) fail(`${arg} needs a value`);
+    if (!value || value.startsWith("--")) fail(`${arg} needs a value`);
     opts[VALUE_FLAGS[arg]] = value;
   } else if (arg === "--") {
     words.push(...argv.slice(i + 1));
@@ -56,13 +56,19 @@ for (let i = 0; i < argv.length; i++) {
 
 if (opts.permissionMode && !opts.write) fail("--permission-mode only applies with --write");
 if (opts.promptFile && words.length) fail("give --prompt-file or prompt words, not both");
+if (opts.session && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(opts.session)) {
+  fail(`--session must be a session id printed by an earlier run, got: ${opts.session}`);
+}
 
 const cwd = resolve(opts.cwd || process.cwd());
 if (!existsSync(cwd)) fail(`--cwd does not exist: ${cwd}`);
 
 let prompt;
 try {
-  prompt = opts.promptFile ? readFileSync(resolve(opts.promptFile), "utf8") : words.join(" ");
+  // PowerShell 5 writes UTF-8 files with a byte order mark. Drop it.
+  prompt = opts.promptFile
+    ? readFileSync(resolve(opts.promptFile), "utf8").replace(/^\uFEFF/, "")
+    : words.join(" ");
 } catch (error) {
   fail(`cannot read --prompt-file: ${error.message}`);
 }
@@ -74,7 +80,7 @@ const briefing = [
   "End with a complete answer that makes sense on its own.",
   opts.write
     ? "Keep changes as small as the task allows. Do not commit, push, or open pull requests unless the prompt says to."
-    : "This run is read-only: you cannot edit files. Report findings and proposed changes instead of making them.",
+    : "This run is read-only: do not change files, even if a tool would let you. Report findings and proposed changes instead of making them.",
 ].join(" ");
 
 const args = ["-p", "--output-format", "json", "--append-system-prompt", briefing];
@@ -82,7 +88,10 @@ if (opts.write) {
   args.push("--permission-mode", opts.permissionMode || "auto");
 } else {
   // dontAsk denies anything that would need approval; read-only shell commands still run.
+  // Edit tools, the user's MCP servers and Claude in Chrome are removed. Shell commands that the user's
+  // Claude settings already allow can still run, so this is not a hard sandbox.
   args.push("--permission-mode", "dontAsk", "--disallowedTools", "Edit,Write,NotebookEdit");
+  args.push("--strict-mcp-config", "--no-chrome");
 }
 const startId = opts.session || randomUUID();
 args.push(opts.session ? "--resume" : "--session-id", startId);
@@ -147,15 +156,20 @@ child.on("close", (code) => {
     result = JSON.parse(stdout);
   } catch {
     if (stdout.trim()) console.log(stdout.trim());
-    fail(`claude exited with code ${code} and no readable result (is it signed in? run \`claude\` then /login)`);
+    console.error(
+      `[claude-code] claude exited with code ${code} and no readable result (is it signed in? run \`claude\` then /login)`,
+    );
+    process.exitCode = 2;
+    return;
   }
+  const failed = Boolean(result.is_error) || code !== 0;
 
   const answer = typeof result.result === "string" ? result.result.trim() : "";
   console.log(answer || `(Claude gave no final message: ${result.subtype || "unknown reason"})`);
 
   const footer = [`session ${result.session_id || startId}`, `${result.num_turns ?? "?"} turns`];
   if (result.duration_ms) footer.push(`${Math.round(result.duration_ms / 1000)}s`);
-  if (result.is_error) footer.push(`error: ${result.subtype || "failed"}`);
+  if (failed) footer.push(code !== 0 ? `failed, exit code ${code}` : "failed");
   console.log(`\n[claude-code] ${footer.join(" | ")}`);
 
   const denials = result.permission_denials || [];
@@ -166,5 +180,6 @@ child.on("close", (code) => {
       console.log(`  - ${denial.tool_name}${detail ? `: ${String(detail).slice(0, 120)}` : ""}`);
     }
   }
-  process.exit(result.is_error ? 1 : 0);
+  // Set the code and let the process end by itself, so piped output is not cut off.
+  process.exitCode = failed ? 1 : 0;
 });

@@ -46,22 +46,25 @@ Ask Codex in plain words:
 - "Have Claude fix the failing build." (this one lets Claude edit files)
 - "Ask Claude to dig deeper on its second finding." (continues the same Claude session)
 
-Codex asks for approval the first time, because the command must run outside
-its sandbox. Choose "always allow" to stop the repeat prompts.
+Claude Code needs network access and writes to `~/.claude`. If your Codex
+sandbox blocks that, Codex asks for approval to run the command outside it.
+Choose "always allow" to stop the repeat prompts.
 
 You can also run the script yourself:
 
 ```bash
 bun skills/claude-code/scripts/claude.mjs "Explain what src/index.ts does"
 bun skills/claude-code/scripts/claude.mjs --write --prompt-file task.md
-bun skills/claude-code/scripts/claude.mjs --session <id> "Now apply the first fix"
+bun skills/claude-code/scripts/claude.mjs --write --session SESSION_ID "Now apply the first fix"
 ```
+
+Replace `SESSION_ID` with the id that an earlier run printed.
 
 ## Modes
 
 | Mode | Flag | What Claude can do |
 | --- | --- | --- |
-| Read-only | (default) | Read, search, run read-only shell commands such as `git diff`. No edits. |
+| Read-only | (default) | Read, search, run read-only shell commands such as `git diff`. Edit tools and MCP servers are removed. Best effort, see the note below. |
 | Write | `--write` | Edit files and run commands. Uses Claude's `auto` permission mode, which blocks risky actions. |
 
 Other options: `--session <id>`, `--model <name>`, `--effort <level>`,
@@ -73,8 +76,8 @@ with `--help` for the full list.
 1. Codex writes a prompt to a temp file and runs the script.
 2. The script starts `claude -p` with a fixed session id and sends the prompt on
    stdin, so no shell has to quote it.
-3. Read-only runs use `--permission-mode dontAsk` and remove the edit tools.
-   Anything that would need approval is denied.
+3. Read-only runs use `--permission-mode dontAsk`, remove the edit tools, and
+   load no MCP servers. Anything that would need approval is denied.
 4. The script prints Claude's final answer, the session id, and any actions that
    permissions blocked.
 
@@ -86,5 +89,7 @@ the run off, Codex can continue it with `--session <id>`.
 Compared with codex-plugin-cc, there are no background jobs, no status or cancel
 commands, and no hooks. A run blocks until Claude finishes.
 
-Read-only mode limits Claude's own tools. It is not an operating system sandbox.
-Shell commands that your Claude settings already allow can still run.
+Read-only mode is a best effort. It limits Claude's own tools and is not an
+operating system sandbox. Shell commands that your Claude settings already
+allow (for example an allow rule for `python -c`) can still run and could
+change files.
