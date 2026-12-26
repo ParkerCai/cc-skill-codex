@@ -14,7 +14,9 @@ skills/claude-code/
 
 ## Requirements
 
-- Claude Code CLI, installed and signed in (`claude`, then `/login`)
+- Claude Code CLI, installed and signed in (`claude`, then `/login`). On
+  Windows use the native installer (`claude.exe`). An npm install that only
+  gives a `claude.cmd` file works with `bun` but not with `node`.
 - Bun or Node.js 18+
 - Codex CLI or the Codex app
 
@@ -48,7 +50,9 @@ Ask Codex in plain words:
 
 Claude Code needs network access and writes to `~/.claude`. If your Codex
 sandbox blocks that, Codex asks for approval to run the command outside it.
-Choose "always allow" to stop the repeat prompts.
+Choose "always allow" to stop the repeat prompts. Note that Codex may save
+that approval for the whole script, which then also covers `--write` runs. If
+you do not want that, approve each run.
 
 You can also run the script yourself:
 
@@ -64,7 +68,7 @@ Replace `SESSION_ID` with the id that an earlier run printed.
 
 | Mode | Flag | What Claude can do |
 | --- | --- | --- |
-| Read-only | (default) | Read, search, run read-only shell commands such as `git diff`. Edit tools and MCP servers are removed. Best effort, see the note below. |
+| Read-only | (default) | Read, search, run read-only shell commands such as `git diff`. Edit tools and your configured MCP servers are removed. Best effort, see the note below. |
 | Write | `--write` | Edit files and run commands. Uses Claude's `auto` permission mode, which blocks risky actions. |
 
 Other options: `--session <id>`, `--model <name>`, `--effort <level>`,
@@ -77,7 +81,8 @@ with `--help` for the full list.
 2. The script starts `claude -p` with a fixed session id and sends the prompt on
    stdin, so no shell has to quote it.
 3. Read-only runs use `--permission-mode dontAsk`, remove the edit tools, and
-   load no MCP servers. Anything that would need approval is denied.
+   skip your configured MCP servers and Claude in Chrome. Anything that would
+   need approval is denied.
 4. The script prints Claude's final answer, the session id, and any actions that
    permissions blocked.
 

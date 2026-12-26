@@ -17,14 +17,15 @@ flags, and prints Claude's final answer.
 bun "$HOME/.codex/skills/claude-code/scripts/claude.mjs" [options] --prompt-file <path>
 ```
 
-`node` works in place of `bun`. `$HOME` works in both PowerShell and bash.
+`node` works in place of `bun` (on Windows, `node` needs the native
+`claude.exe`). `$HOME` works in both PowerShell and bash.
 
 - `--prompt-file <path>`: read the prompt from a file. Write the prompt to a
-  temp file first. Only a single short line with no quotes may be passed as the
-  last argument instead.
+  UTF-8 temp file outside the repo first. Only a single short line with no
+  quotes may be passed as the last argument instead.
 - No `--write` (default): read-only. Claude can read, search, and run read-only
-  shell commands such as `git diff`. Its edit tools and MCP servers are
-  removed. This is a best effort and not a hard sandbox: shell commands that
+  shell commands such as `git diff`. Its edit tools and the user's configured
+  MCP servers are removed. This is a best effort and not a hard sandbox: shell commands that
   the user's Claude settings already allow can still run. Use this for reviews,
   questions, diagnosis, and plans.
 - `--write`: Claude may edit files and run commands. Use it only when the user
@@ -54,8 +55,11 @@ it blocks something the task needs, tell the user. Add
   that same command. Do not start a second run, because it would repeat the
   work.
 - Only after the command has ended without a final answer (killed or timed
-  out), continue it: run again with `--session <id>` (the id is on the first
-  output line) and the prompt `Continue, then give your final answer.`
+  out), continue it: run again with the same flags as before (`--write`,
+  `--permission-mode`, `--cwd`, `--model`, `--effort`), add `--session <id>`
+  (the id is on the first output line), and replace `--prompt-file <path>` with
+  the prompt `Continue, then give your final answer.` Without `--write`, a
+  resumed fix run is read-only.
 
 ## Writing the prompt
 
@@ -93,5 +97,5 @@ End with VERDICT: APPROVE or CHANGES.
   Tell the user about the ones that mattered.
 - If the script fails, report the error as it is. Never describe a Claude run
   that did not happen. `claude CLI not found` means Claude Code is not
-  installed. A sign-in error means the user must run `claude` and then
+  installed or not on PATH. A sign-in error means the user must run `claude` and then
   `/login`.
