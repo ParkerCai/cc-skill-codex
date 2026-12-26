@@ -32,10 +32,13 @@ bun "$HOME/.codex/skills/claude-code/scripts/claude.mjs" [options] --prompt-file
   asked for Claude to change something.
 - `--session <id>`: continue an earlier run with its context, for follow-ups
   such as "ask Claude to dig deeper" or "have it apply the top fix". Every run
-  prints its session id. Keep the same `--cwd` as the first run.
+  prints its session id. Keep the same `--cwd` as the first run. A resumed run
+  keeps the conversation but not the flags: it is read-only again unless you
+  pass `--write`, so repeat `--write`, `--permission-mode`, `--model`, and
+  `--effort` when they should still apply.
 - `--cwd <dir>`: the directory Claude works in. Defaults to the current one.
 - `--model <name>` and `--effort <level>`: pass only when the user names one.
-  Models: `fable`, `opus`, `sonnet`, `haiku`. Effort: `low`, `medium`, `high`,
+  Models: `fable`, `opus`, `sonnet`, `haiku`, or a full model id. Effort: `low`, `medium`, `high`,
   `xhigh`, `max`.
 
 `--write` uses Claude's `auto` permission mode, which blocks risky actions. If

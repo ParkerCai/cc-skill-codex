@@ -35,7 +35,7 @@ const words = [];
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) {
   const arg = argv[i];
-  if (arg === "-h" || arg === "--help") {
+  if ((arg === "-h" && !words.length) || arg === "--help") {
     console.log(USAGE);
     process.exit(0);
   } else if (arg === "--write") {
@@ -165,7 +165,7 @@ child.on("close", (code, signal) => {
     if (Array.isArray(result)) {
       const results = result.filter((message) => message?.type === "result");
       result = results.at(-1);
-      if (result && !result.earlier_results) {
+      if (result && !result.earlier_results?.length) {
         result.earlier_results = results.slice(0, -1).map((message) => message.result);
       }
     }
