@@ -22,22 +22,71 @@ skills/claude-code/
 
 ## Install
 
-Link the skill folder into your Codex skills folder. A link means edits in this
-repo take effect right away.
+1. Clone the repo somewhere you will keep it:
+
+   ```bash
+   git clone https://github.com/ParkerCai/cc-skill-codex.git
+   cd cc-skill-codex
+   ```
+
+2. Link the skill folder into your Codex skills folder. Run this from the repo
+   folder.
+
+   Windows (PowerShell):
+
+   ```powershell
+   New-Item -ItemType Directory -Force "$HOME\.codex\skills" | Out-Null
+   New-Item -ItemType Junction -Path "$HOME\.codex\skills\claude-code" -Target "$PWD\skills\claude-code"
+   ```
+
+   macOS or Linux:
+
+   ```bash
+   mkdir -p "$HOME/.codex/skills"
+   ln -s "$PWD/skills/claude-code" "$HOME/.codex/skills/claude-code"
+   ```
+
+   The link must be named `claude-code` and sit in `~/.codex/skills`, because
+   `SKILL.md` points Codex at that path. If you would rather not link, copy the
+   `skills/claude-code` folder there instead.
+
+3. Check that the script can reach Claude:
+
+   ```bash
+   bun "$HOME/.codex/skills/claude-code/scripts/claude.mjs" "Reply with exactly: pong"
+   ```
+
+   It should print `pong` and a session line. Use `node` in place of `bun` if
+   you do not have Bun.
+
+4. Start a new Codex session. Skills are loaded at session start. If Codex does
+   not pick the skill up from plain words, type `$claude-code` or say "use the
+   claude-code skill".
+
+### Update
+
+```bash
+git pull
+```
+
+With a link, the new version is used by the next Codex session. If you copied
+the folder, copy it again.
+
+### Uninstall
+
+Remove the link. This does not delete the repo.
 
 Windows (PowerShell):
 
 ```powershell
-New-Item -ItemType Junction -Path "$HOME\.codex\skills\claude-code" -Target "$PWD\skills\claude-code"
+(Get-Item "$HOME\.codex\skills\claude-code").Delete()
 ```
 
 macOS or Linux:
 
 ```bash
-ln -s "$PWD/skills/claude-code" "$HOME/.codex/skills/claude-code"
+rm "$HOME/.codex/skills/claude-code"
 ```
-
-Start a new Codex session after installing. Skills are loaded at session start.
 
 ## Use
 
