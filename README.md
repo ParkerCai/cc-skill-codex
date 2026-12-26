@@ -98,3 +98,7 @@ Read-only mode is a best effort. It limits Claude's own tools and is not an
 operating system sandbox. Shell commands that your Claude settings already
 allow (for example an allow rule for `python -c`) can still run and could
 change files.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
